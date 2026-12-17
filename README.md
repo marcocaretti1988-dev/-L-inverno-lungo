@@ -6,9 +6,9 @@ Gioco isometrico invernale in Three.js, in un unico file (`index.html`).
 La neve ricorda tutto. Ogni passo resta. E qualcosa, nella nebbia, segue i tuoi.
 
 ## Capitoli
-- I · Il Cortile
-- II · La fermata del filobus
-- III · Il posto di blocco
+Dieci capitoli, dal Cortile al finale. Ogni capitolo si apre dopo aver finito il precedente.
+
+Opzioni nel menu: QUALITÀ (alta/media/bassa), MUSICA, SCOSSE (sì/lievi/no: «no» toglie anche vibrazioni e lampi forti).
 
 ## Giocare
 Apri la pagina di GitHub Pages del repository. Su iPhone: Safari → Condividi → «Aggiungi alla schermata Home»

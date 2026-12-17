@@ -1,0 +1,22 @@
+# STATO — ЗИМА · Cold Cycle
+Aggiornato: 17 dicembre 2026
+
+## Fatto
+- 10 capitoli giocabili, Dmitri e Nina con modelli GLB animati.
+- Ciclo del tempo 23:00→23:40 con fantasma che ripete il giro precedente, 10 cassette, radio, finale segreto.
+- Primi minuti / tutorial (punto 2 del piano «gioco dell'anno»).
+- Capitolo II: scena forte del filobus con Nina.
+- Luci che uscivano dalle stanze: cullLights con linea di vista, ombre sulle facciate, torcia fermata dal muro,
+  luccichii degli oggetti non più tagliati dai muri. In attesa di conferma da Marco sull'iPhone.
+- Kit RUSTENGINE (17 dic): modelli Dmitri e Nina alleggeriti (-1,5 MB, file 14,7 → 12,7 MB);
+  scosse della camera più morbide; opzione SCOSSE SÌ/LIEVI/NO nel menu (NO toglie anche le vibrazioni
+  e attenua i lampi); CLAUDE.md, STATO.md, CREDITI.txt.
+
+## In corso / prossimi passi
+1. Una scena forte per ogni capitolo (I e III–X) con l'arco di Nina.
+2. Finale del capitolo X che lega tutto (ciclo, cassette, radio, Nina).
+3. Playtest con Marco sull'iPhone.
+
+## Problemi aperti (da confermare su iPhone)
+- La luce esce ancora dalle stanze? (ultima correzione: luccichii degli oggetti)
+- Rumore del filobus, scena del capitolo II visibile, musica del tema, durata del ciclo (18 min).

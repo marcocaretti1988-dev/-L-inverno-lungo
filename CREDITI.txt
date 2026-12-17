@@ -1,0 +1,9 @@
+ЗИМА · Cold Cycle — Sviluppato da RUSTENGINE
+
+Codice e design: RUSTENGINE (Marco), con Claude.
+Motore grafico: three.js r160 — licenza MIT — https://threejs.org
+Modelli 3D di Dmitri e Nina: generati da Marco con Meshy (meshy.ai), secondo i termini del suo account Meshy.
+Musica e tema: file forniti da Marco.
+Icone dello zaino e dei documenti: immagini fornite da Marco.
+Font: VT323 (Google Fonts) — SIL Open Font License 1.1.
+Ottimizzazione modelli: glTF-Transform (MIT).
