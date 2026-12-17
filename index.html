@@ -1775,9 +1775,15 @@ const TIPS = {
 };
 const tipSeen = (() => { try { return new Set(JSON.parse(localStorage.getItem('zima_tips') || '[]')); } catch (e) { return new Set(); } })(), tipQ = []; let tipT = 0;
 function tip(k) { if (tipSeen.has(k) || tipQ.includes(k)) return; tipQ.push(k); }
+let tipCalm = 0;
 function updateTips(dt) {
-  const el = $('tip'); if (tipT > 0) { tipT -= dt; if (tipT <= 0) el.classList.remove('on'); return; }
-  if (!tipQ.length || !state.started || state.ended || state.paused || state.gap) return;
+  const el = $('tip');
+  // mai sopra un dialogo, lo zaino o il tastierino: il suggerimento si nasconde e riprende dopo
+  const busy = reading() || state.paused || state.gap || !$('kp').classList.contains('hide') || !$('bag').classList.contains('hide');
+  if (busy) { tipCalm = 0.8; if (el.classList.contains('on')) el.classList.remove('on'); return; }
+  if (tipCalm > 0) { tipCalm -= dt; return; }
+  if (tipT > 0) { if (!el.classList.contains('on')) el.classList.add('on'); tipT -= dt; if (tipT <= 0) el.classList.remove('on'); return; }
+  if (!tipQ.length || !state.started || state.ended) return;
   const k = tipQ.shift(); tipSeen.add(k); putSet('zima_tips', tipSeen); el.querySelector('span').textContent = TIPS[k]; el.classList.add('on'); tipT = 7.5;
   if (!state.tipBag && k !== 'bag') { state.tipBag = true; }
 }
@@ -9361,7 +9367,7 @@ loop();
 
 // hook di debug per i test automatici (non usato dal gioco)
 window.__zima = { rayWall, torch, world, get ghost() { return ghost; }, RD, RCH, Theme, get LOOP() { return LOOP; }, getSet, LCULL, scene, renderer, composer, nightRender, rt, rotCam: d => { camAzTarget += d; }, iceMat, renderMap, renderDiary, fires: () => fires, get QK() { return QK; }, interact, TENSION, tensionEvent, get winterFX() { return winterFX; }, SNOWU, lamps: () => lamps, gradePass, mistLayers, HANDS, THREE, DMB: () => DM.B, DM, warmHandsIK, get joy() { return joy; }, get C() { return C; }, NINA, refreshMenu, snapCam() { hero.group.getWorldPosition(camTarget); camTarget.y += 0.8; }, Music, DM, knockDown, world, setAim, applyPose, POSE, makeCar, makeBlock, makeFireBarrel, makeKamaz, makeBench, makeSwing, makeCart, makeDumpster, makeTree, get phase() { return phase; }, state, hero, help, figures: () => figures, interactables: () => interactables, startChapter, loadChapter, endChapter, memoryGap,
-  setZoom(z) { zoomTarget = z; }, openBag, closeBag, get C() { return C; }, boxEl, queue, toggleTorch, skip() { queue.length = 0; nextLine(); } };
+  setZoom(z) { zoomTarget = z; }, tip, say, get tipDbg() { return { tipT, tipCalm, q: tipQ.slice(), paused: state.paused, gap: state.gap, started: state.started }; }, openBag, closeBag, get C() { return C; }, boxEl, queue, toggleTorch, skip() { queue.length = 0; nextLine(); } };
 </script>
 </body>
 </html>
