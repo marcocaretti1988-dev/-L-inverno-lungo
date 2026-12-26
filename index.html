@@ -676,7 +676,7 @@ function buildTerrain() {
   g.computeVertexNormals();
   const ground = new THREE.Mesh(g, snowMat); ground.receiveShadow = true; world.add(ground);
   const ring = [[-HX - 50, -HZ - 50, HX + 50, -HZ], [-HX - 50, HZ, HX + 50, HZ + 50], [-HX - 50, -HZ, -HX, HZ], [HX, -HZ, HX + 50, HZ]];
-  for (const [x0, z0, x1, z1] of ring) {
+  for (let [x0, z0, x1, z1] of ring) { x1 = Math.min(x1, 39.5);   // la neve esterna non deve spuntare intorno agli interni (X > 40)
     const eg = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.ceil((x1 - x0) / 2), Math.ceil((z1 - z0) / 2));
     eg.rotateX(-Math.PI / 2); eg.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
     const ep = eg.attributes.position;
@@ -5009,7 +5009,7 @@ const CH1 = {
     for (const w of this.walls) {
       const dx = w.bx - w.ax, dz = w.bz - w.az, L2 = dx * dx + dz * dz, k = clamp(((hero.x - w.ax) * dx + (hero.z - w.az) * dz) / L2, 0, 1);
       const vx = w.ax + dx * k - hero.x, vz = w.az + dz * k - hero.z, s = vx * cx + vz * cz;
-      const want = inApt && s > 0.2 && Math.hypot(vx, vz) < 9 ? 0.1 : 1;
+      const want = inApt && s > 0.2 && Math.hypot(vx, vz) < 14 ? 0.1 : 1;
       w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9;
     }
     // televisore: neve elettronica
@@ -6417,7 +6417,7 @@ const CH3 = {
     for (const w of this.walls) {
       const dx = w.bx - w.ax, dz = w.bz - w.az, L2_ = dx * dx + dz * dz, k = clamp(((hero.x - w.ax) * dx + (hero.z - w.az) * dz) / L2_, 0, 1);
       const vx = w.ax + dx * k - hero.x, vz = w.az + dz * k - hero.z, s = vx * cxa + vz * cza;
-      const want = (inInt || inG) && s > 0.2 && Math.hypot(vx, vz) < 9 ? 0.1 : 1;
+      const want = (inInt || inG) && s > 0.2 && Math.hypot(vx, vz) < 14 ? 0.1 : 1;
       w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9;
     }
     for (const m of [this.garRoof]) { m.opacity = lerp(m.opacity, inG ? 0.06 : 1, damp(6, dt)); m.depthWrite = m.opacity > 0.9; }
@@ -7883,7 +7883,7 @@ const CH7 = {
     if (!this.zoomed) { this.zoomed = true; zoomTarget = Math.max(zoomTarget, 2.0); }
     const cxa = Math.sin(camAz), cza = Math.cos(camAz);
     for (const w of this.walls) { const dx = w.bx - w.ax, dz = w.bz - w.az, k = clamp(((hero.x - w.ax) * dx + (hero.z - w.az) * dz) / (dx * dx + dz * dz), 0, 1), vx = w.ax + dx * k - hero.x, vz = w.az + dz * k - hero.z;
-      const want = vx * cxa + vz * cza > 0.2 && Math.hypot(vx, vz) < 8 ? 0.1 : 1; w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9; }
+      const want = vx * cxa + vz * cza > 0.2 && Math.hypot(vx, vz) < 14 ? 0.1 : 1; w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9; }
     S.heat = Math.min(100, S.heat + dt * (hero.x > L7.X + L7.CAMP.x0 ? 8 : 1.2));
     // i getti di vapore: cicli, sentinelle nella nebbia, ustioni
     this.hitCool = Math.max(0, this.hitCool - dt);
@@ -8307,7 +8307,7 @@ const CH8 = {
       if (!this.zoomed) { this.zoomed = true; zoomTarget = Math.max(zoomTarget, 2.0); }
       const cxa = Math.sin(camAz), cza = Math.cos(camAz);
       for (const w of this.walls) { const dx = w.bx - w.ax, dz = w.bz - w.az, k = clamp(((hero.x - w.ax) * dx + (hero.z - w.az) * dz) / (dx * dx + dz * dz), 0, 1), vx = w.ax + dx * k - hero.x, vz = w.az + dz * k - hero.z;
-        const want = vx * cxa + vz * cza > 0.2 && Math.hypot(vx, vz) < 8 ? 0.1 : 1; w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9; }
+        const want = vx * cxa + vz * cza > 0.2 && Math.hypot(vx, vz) < 14 ? 0.1 : 1; w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9; }
       S.heat = Math.min(100, S.heat + dt * 0.6);
     }
     // la sagoma alla finestra
@@ -8661,7 +8661,7 @@ const CH9 = {
     if (!this.zoomed) { this.zoomed = true; zoomTarget = Math.max(zoomTarget, 2.0); }
     const cxa = Math.sin(camAz), cza = Math.cos(camAz);
     for (const w of this.walls) { const dx = w.bx - w.ax, dz = w.bz - w.az, k = clamp(((hero.x - w.ax) * dx + (hero.z - w.az) * dz) / (dx * dx + dz * dz), 0, 1), vx = w.ax + dx * k - hero.x, vz = w.az + dz * k - hero.z;
-      const want = vx * cxa + vz * cza > 0.2 && Math.hypot(vx, vz) < 8 ? 0.1 : 1; w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9; }
+      const want = vx * cxa + vz * cza > 0.2 && Math.hypot(vx, vz) < 14 ? 0.1 : 1; w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9; }
     // neon che tremolano, luce rossa, stufetta, CRT
     const dimK = this.dim ? 0.35 : 1;
     this.neons.forEach((N, i) => { const fl = i % 3 === 1 && Math.sin(t * 13 + N.ph) * Math.sin(t * 3.1 + N.ph) > 0.6 ? 0.1 : 1; N.l.intensity = N.base * fl * dimK; N.b.material.color.setScalar(fl > 0.5 ? 0.95 * dimK : 0.25); });
@@ -9006,7 +9006,7 @@ const CH10 = {
     if (!this.zoomed) { this.zoomed = true; zoomTarget = Math.max(zoomTarget, 2.2); }
     const cxa = Math.sin(camAz), cza = Math.cos(camAz);
     for (const w of this.walls) { const dx = w.bx - w.ax, dz = w.bz - w.az, k = clamp(((hero.x - w.ax) * dx + (hero.z - w.az) * dz) / (dx * dx + dz * dz), 0, 1), vx = w.ax + dx * k - hero.x, vz = w.az + dz * k - hero.z;
-      const want = vx * cxa + vz * cza > 0.2 && Math.hypot(vx, vz) < 10 ? 0.1 : 1; w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9; }
+      const want = vx * cxa + vz * cza > 0.2 && Math.hypot(vx, vz) < 14 ? 0.1 : 1; w.m.opacity = lerp(w.m.opacity, want, damp(6, dt)); w.m.depthWrite = w.m.opacity > 0.9; }
     // il cilindro diventa trasparente quando copre Dmitri
     { const vx = L10.X - hero.x, vz = -hero.z, along = vx * cxa + vz * cza, perp = Math.abs(vx * cza - vz * cxa);
       const want = inside && along > 0 && perp < 3.2 ? 0.22 : 1; this.coreM.transparent = true; this.coreM.opacity = lerp(this.coreM.opacity, want, damp(5, dt)); this.coreM.depthWrite = this.coreM.opacity > 0.9; }
@@ -9476,7 +9476,7 @@ loop();
 
 // hook di debug per i test automatici (non usato dal gioco)
 window.__zima = { rayWall, torch, world, get ghost() { return ghost; }, RD, RCH, Theme, get LOOP() { return LOOP; }, getSet, LCULL, scene, renderer, composer, nightRender, rt, rotCam: d => { camAzTarget += d; }, iceMat, renderMap, renderDiary, fires: () => fires, get QK() { return QK; }, interact, TENSION, tensionEvent, get winterFX() { return winterFX; }, SNOWU, lamps: () => lamps, gradePass, mistLayers, HANDS, THREE, DMB: () => DM.B, DM, warmHandsIK, get joy() { return joy; }, get C() { return C; }, NINA, refreshMenu, snapCam() { hero.group.getWorldPosition(camTarget); camTarget.y += 0.8; }, Music, DM, knockDown, world, setAim, applyPose, POSE, makeCar, makeBlock, makeFireBarrel, makeKamaz, makeBench, makeSwing, makeCart, makeDumpster, makeTree, get phase() { return phase; }, state, hero, help, figures: () => figures, interactables: () => interactables, startChapter, loadChapter, endChapter, memoryGap,
-  setZoom(z) { zoomTarget = z; }, tip, say, get tipDbg() { return { tipT, tipCalm, q: tipQ.slice(), paused: state.paused, gap: state.gap, started: state.started }; }, openBag, closeBag, get C() { return C; }, boxEl, queue, toggleTorch, skip() { queue.length = 0; nextLine(); } };
+  setZoom(z) { zoomTarget = z; }, camera, raycaster: new THREE.Raycaster(), tip, say, get tipDbg() { return { tipT, tipCalm, q: tipQ.slice(), paused: state.paused, gap: state.gap, started: state.started }; }, openBag, closeBag, get C() { return C; }, boxEl, queue, toggleTorch, skip() { queue.length = 0; nextLine(); } };
 </script>
 </body>
 </html>
