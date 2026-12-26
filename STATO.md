@@ -15,6 +15,8 @@ Aggiornato: 26 dicembre 2026
 - Grafica (26 dic): scintillii sulla neve illuminata, erbacce secche e sassi che spuntano dalla neve
   (`dressGround`, quantità per qualità), neve sollevata dal vento a filo del suolo (`updateDrift`),
   nitidezza nel post-processing (`uSharp`), memoria: texture e materiali liberati a ogni cambio capitolo.
+- Luci (26 dic): la nebbia ora parte dal punto in cui si gioca (prima velava il 25-55% della scena vicino a Dmitri),
+  luce di contorno fredda su Dmitri e Nina (`rimLight`), un po' più di luce ambiente nei capitoli VIII e X.
 - Suggerimenti che non coprono più i dialoghi.
 
 ## In corso / prossimi passi

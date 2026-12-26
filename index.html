@@ -422,6 +422,10 @@ renderer.setClearColor(FOG_COLOR, 1);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(FOG_COLOR);
 scene.fog = new THREE.FogExp2(FOG_COLOR, 0.0105);
+/* nebbia che parte dal punto in cui si gioca: la camera isometrica sta a 52 unità da Dmitri, e la nebbia contata
+   dalla camera velava di grigio il 25-55% di tutto quello che c'è vicino a lui (scena piatta e slavata).
+   Ora vicino a Dmitri l'aria è limpida e la tormenta mangia solo quello che è lontano. */
+THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = max(0.0, - mvPosition.z - 30.0) * 1.25;');
 const world = new THREE.Group();          // tutto ciò che appartiene al capitolo corrente
 scene.add(world);
 
@@ -3017,6 +3021,16 @@ function loadDmitri() {
     new GLTFLoader().parse(u8.buffer, '', setupDmitri, e => console.warn('GLB', e));
   } catch (e) { console.warn('GLB', e); }
 }
+/* luce di contorno (rim) fredda sui personaggi: la sagoma si stacca dal buio anche senza lampioni, come al cinema */
+function rimLight(m, col, k) {
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 vd = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
+      float rim = pow(1.0 - clamp(dot(normalize(normal), vd), 0.0, 1.0), 2.6) * smoothstep(-0.3, 0.6, normal.y + 0.35);
+      outgoingLight += rim * vec3(${col.map(v => v.toFixed(3)).join(',')}) * ${k.toFixed(3)}; }
+      #include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => 'rim' + k;
+}
 function setupDmitri(g) {
   const root = g.scene; let sk = null; const B = {};
   root.traverse(o => { if (o.isSkinnedMesh) sk = o; if (o.isBone) B[o.name] = o; });
@@ -3029,6 +3043,7 @@ function setupDmitri(g) {
   const om = sk.material;
   sk.material = new THREE.MeshStandardMaterial({ map: om.map, normalMap: om.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.85, metalness: 0,
     color: 0xd8e2f0, emissive: 0xaab4c4, emissiveMap: om.map, emissiveIntensity: 0.55 });   // un filo di luce propria: leggibile anche nel buio
+  rimLight(sk.material, [0.55, 0.68, 0.92], 0.55);
   sk.castShadow = true; sk.receiveShadow = true; sk.frustumCulled = false;
   // contorno nero (inverted hull) che segue lo scheletro
   const og = new THREE.BufferGeometry();
@@ -3131,6 +3146,7 @@ function setupNina(g) {
   const S = 1.62 / (bb.max.y - bb.min.y), om = sk.material;
   sk.material = new THREE.MeshStandardMaterial({ map: om.map, normalMap: om.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.9, metalness: 0,
     color: 0xd8e2f0, emissive: 0xaab4c4, emissiveMap: om.map, emissiveIntensity: 0.5, side: THREE.DoubleSide });
+  rimLight(sk.material, [0.6, 0.7, 0.92], 0.45);
   sk.castShadow = true; sk.receiveShadow = true; sk.frustumCulled = false;
   const corr = {};
   for (const sd of ['L', 'R']) { const e = B[sd + '_Elbow'].position.clone().normalize(), w = B[sd + '_Wrist'].position.clone().normalize();
@@ -7933,7 +7949,7 @@ const CH8 = {
     telegramma: 'Telegramma segreto · «vietato aprire manualmente la valvola di sfiato… anello temporale chiuso nel raggio di 15 km»' },
   start: { x: L8.START.x, z: L8.START.z, heading: 2.3 }, bounds: [-24, 24, -14.2, 10],
   winter: { facade: true, ice: 'auto', area: [-24, 24, -14.2, 10], ex: [[40, 1e4, -1e4, 1e4]] },
-  env() { setSun(9, -0.7, 0.7); scene.fog.density = 0.017; hemi.intensity = 0.45; },
+  env() { setSun(9, -0.7, 0.7); scene.fog.density = 0.017; hemi.intensity = 0.62; },
   shelter(x) { return x > 40; },
   snow() {
     snowBase();
@@ -8739,7 +8755,7 @@ const CH10 = {
     canale: 'Canale esterno · «Attenzione, Voronin. ZATO-42 è soltanto il reattore pilota. Prendi il Frammento di Nucleo ed esci oltre il perimetro.»' },
   start: { x: L10.X + L10.START.x, z: L10.START.z, heading: Math.PI / 2 }, bounds: [L10.X - 12.4, L10.X + 12.4, -10.4, 10.4],
   winter: { facade: true, ice: 'auto', area: [-12, 12, -3.4, 8], ex: [[40, 1e4, -1e4, 1e4]] },
-  env() { setSun(6, -0.7, 0.7); scene.fog.density = 0.005; hemi.intensity = 0.45; },
+  env() { setSun(6, -0.7, 0.7); scene.fog.density = 0.005; hemi.intensity = 0.56; },
   shelter() { return true; },
   snow() { snowBase(); },
   build() {
