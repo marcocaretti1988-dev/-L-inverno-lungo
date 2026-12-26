@@ -9453,10 +9453,9 @@ addEventListener('resize', () => {
 
 // capitolo sbloccato più avanzato
 /* menu: capitoli completati ✓, quelli non ancora sbloccati, la scelta del Capitolo X, «Continua» */
-const allOpen = () => { try { return localStorage.getItem('zima_all') === '1'; } catch (e) { return false; } };
-{ let taps = 0, tt = 0; document.querySelectorAll('#title .big').forEach(el => el.addEventListener('pointerdown', () => {   // 5 tocchi sul titolo: tutti i capitoli aperti (per provare)
-  const now = performance.now(); taps = now - tt < 600 ? taps + 1 : 1; tt = now;
-  if (taps >= 5) { taps = 0; try { localStorage.setItem('zima_all', allOpen() ? '0' : '1'); } catch (e) {} refreshMenu(); el.style.color = allOpen() ? '#ffcf8a' : ''; } })); }
+// la scorciatoia dei 5 tocchi sul titolo (tutti i capitoli aperti) è stata tolta: i capitoli si aprono solo giocando
+const allOpen = () => false;
+try { localStorage.removeItem('zima_all'); } catch (e) {}
 function refreshMenu() {
   let u = 1, done = [], last = 0, ch = '';
   try { u = +localStorage.getItem('zima_unlocked') || 1; done = JSON.parse(localStorage.getItem('zima_done') || '[]'); last = +localStorage.getItem('zima_last') || 0; ch = localStorage.getItem('zima_scelta') || ''; } catch (e) {}

@@ -15,6 +15,7 @@ Aggiornato: 26 dicembre 2026
 - Grafica (26 dic): scintillii sulla neve illuminata, erbacce secche e sassi che spuntano dalla neve
   (`dressGround`, quantità per qualità), neve sollevata dal vento a filo del suolo (`updateDrift`),
   nitidezza nel post-processing (`uSharp`), memoria: texture e materiali liberati a ogni cambio capitolo.
+- Tolta la scorciatoia dei 5 tocchi sul titolo che apriva tutti i capitoli (26 dic).
 - Titoli di coda (26 dic): dopo il capitolo X (pulsante TITOLI DI CODA) e dal pulsante CREDITI del menu, con il tema musicale.
 - Muri (26 dic): i muri tra camera e Dmitri sfumano fino a 14 unità (prima 8-10: nel cap. X il muro alto 7 restava pieno); la neve esterna non spunta più intorno agli interni.
 - Luci (26 dic): la nebbia ora parte dal punto in cui si gioca (prima velava il 25-55% della scena vicino a Dmitri),
