@@ -22,6 +22,7 @@ Marco è il game director; Claude è responsabile dell'implementazione tecnica.
 - Sistemi principali: CLOCK/LOOP 23:00→23:40 (18 minuti reali, il capitolo ricomincia), lavagna DOMANDE,
   10 cassette con codice (aprirle tutte sblocca il finale segreto), RADIO 142.8 (scelte in `zima_radio`),
   suggerimenti una tantum (`zima_tips`), qualità ALTA/MEDIA/BASSA (`QUAL`), comfort SCOSSE SÌ/LIEVI/NO (`zima_comfort`).
+- Terreno: `dressGround(C)` (erbacce e sassi istanziati, mai sopra oggetti o fuochi), `drift` neve a filo del suolo, `sparkleSnow` sulla neve.
 - Luci: `cullLights()` tiene solo le luci vicine e, al chiuso, solo quelle in vista (raggio contro i muri).
 - Debug da console: `window.__zima` (startChapter, scene, state, hero, setZoom, skip…).
 

@@ -1,5 +1,5 @@
 # STATO — ЗИМА · Cold Cycle
-Aggiornato: 17 dicembre 2026
+Aggiornato: 26 dicembre 2026
 
 ## Fatto
 - 10 capitoli giocabili, Dmitri e Nina con modelli GLB animati.
@@ -11,6 +11,11 @@ Aggiornato: 17 dicembre 2026
 - Kit RUSTENGINE (17 dic): modelli Dmitri e Nina alleggeriti (-1,5 MB, file 14,7 → 12,7 MB);
   scosse della camera più morbide; opzione SCOSSE SÌ/LIEVI/NO nel menu (NO toglie anche le vibrazioni
   e attenua i lampi); CLAUDE.md, STATO.md, CREDITI.txt.
+
+- Grafica (26 dic): scintillii sulla neve illuminata, erbacce secche e sassi che spuntano dalla neve
+  (`dressGround`, quantità per qualità), neve sollevata dal vento a filo del suolo (`updateDrift`),
+  nitidezza nel post-processing (`uSharp`), memoria: texture e materiali liberati a ogni cambio capitolo.
+- Suggerimenti che non coprono più i dialoghi.
 
 ## In corso / prossimi passi
 1. Una scena forte per ogni capitolo (I e III–X) con l'arco di Nina.

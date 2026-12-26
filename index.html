@@ -638,6 +638,26 @@ snowMat.onBeforeCompile = sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWX;').replace('#include <lights_fragment_begin>', 'float gLocal = vWX > 40.0 ? 0.0 : 1.0;\n' + L);
 };
 snowMat.customProgramCacheKey = () => 'snowLocal';
+/* scintillii: cristalli di neve che brillano solo dove arriva la luce (luna, lampioni, torcia) e cambiano mentre la camera si muove */
+const SPARK = { uSpark: { value: 1 } };
+function sparkleSnow(m, key) {
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.uSpark = SPARK.uSpark;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSWP;').replace('#include <project_vertex>', '#include <project_vertex>\n vSWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSWP; uniform float uSpark;')
+      .replace('#include <opaque_fragment>', `if (uSpark > 0.0) {
+        vec2 q = vSWP.xz * 13.0, c = floor(q), f = fract(q) - 0.5;
+        float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h * 91.7 + 0.31);
+        vec3 V = normalize(cameraPosition - vSWP);
+        float tw = fract(h2 * 7.0 + dot(V.xz, vec2(9.1, 7.3)) + dot(c, vec2(0.013, 0.021)));
+        float sp = step(0.93, h) * smoothstep(0.8, 1.0, tw) * smoothstep(0.32, 0.05, length(f + (vec2(h2, h) - 0.5) * 0.3));
+        vec3 lit = reflectedLight.directDiffuse + reflectedLight.directSpecular;
+        outgoingLight += sp * uSpark * min(lit * 9.0, vec3(1.6)) * vec3(0.92, 0.97, 1.0);
+      }
+      #include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => key;
+}
+sparkleSnow(snowMat, 'snowLocalSpark'); sparkleSnow(plainSnowMat, 'plainSpark');
 const shadowAll = o => o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
 
 /* ---------- A4. Terreno: area dettagliata + anello esterno perso nella nebbia ---------- */
@@ -751,10 +771,10 @@ composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new OutputPass());
 const gradePass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(innerWidth * DPR, innerHeight * DPR) },
-    uSat: { value: 0.58 }, uCool: { value: 0.32 }, uVig: { value: 0.6 }, uGrain: { value: 0.07 }, uScan: { value: 0.025 }, uDread: { value: 0 }, uFrost: { value: 0 }, uFlash: { value: 0 }, uBloom: { value: 1 }, uNight: { value: 0 } },
+    uSat: { value: 0.58 }, uCool: { value: 0.32 }, uVig: { value: 0.6 }, uGrain: { value: 0.07 }, uScan: { value: 0.025 }, uDread: { value: 0 }, uFrost: { value: 0 }, uFlash: { value: 0 }, uBloom: { value: 1 }, uNight: { value: 0 }, uSharp: { value: 0.45 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float uTime,uSat,uCool,uVig,uGrain,uScan,uDread,uFrost,uFlash,uBloom,uNight; uniform vec2 uRes; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float uTime,uSat,uCool,uVig,uGrain,uScan,uDread,uFrost,uFlash,uBloom,uNight,uSharp; uniform vec2 uRes; varying vec2 vUv;
     float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
     float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
@@ -770,6 +790,9 @@ const gradePass = new ShaderPass({
       vec2 dc=uv-0.5; float ab=0.0035 + uDread*0.004;
       vec3 col; col.r=texture2D(tDiffuse,uv+dc*ab).r; col.g=texture2D(tDiffuse,uv).g; col.b=texture2D(tDiffuse,uv-dc*ab).b;
       // sbavatura orizzontale del colore, come su una videocassetta
+      // nitidezza: sull'iPhone l'immagine è calcolata a risoluzione ridotta, così i contorni tornano netti
+      { vec2 px = 1.0 / uRes; vec3 nb = texture2D(tDiffuse, uv + vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, uv + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, uv - vec2(0.0, px.y)).rgb;
+        col += (col - nb * 0.25) * uSharp; }
       col = mix(col, texture2D(tDiffuse, uv - vec2(3.0/uRes.x, 0.0)).rgb, 0.16);
       // alone: le luci forti sbavano nel buio attorno a sé
       vec3 bl = vec3(0.0); vec2 bp = vec2(uRes.y/uRes.x, 1.0) * 0.034;
@@ -1513,6 +1536,70 @@ function updateWinter(dt, t) {
   for (const P of winterFX.pools) { const v = P.B.lit[P.i]; P.m.visible = v > 0.08; if (P.m.visible) P.m.material.opacity = v * P.k; }
 }
 
+/* ---------- A9. Terreno vivo: erbacce secche e sassi che bucano la neve, neve sollevata dal vento a filo del suolo ---------- */
+const weedTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'), r = mulberry32(77);
+  for (let i = 0; i < 22; i++) { const bx = 20 + r() * 88, h = 50 + r() * 74, lean = (r() - 0.5) * 46, w = 1 + r() * 1.6;
+    const tone = 95 + r() * 70 | 0; x.strokeStyle = `rgb(${tone + 40},${tone + 22},${tone - 10})`; x.lineWidth = w; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(bx, 128); x.quadraticCurveTo(bx + lean * 0.3, 128 - h * 0.6, bx + lean, 128 - h); x.stroke();
+    if (r() < 0.45) { x.fillStyle = `rgb(${tone + 30},${tone + 14},${tone - 16})`; x.beginPath(); x.ellipse(bx + lean, 128 - h, 2.2, 5, lean * 0.01, 0, 7); x.fill(); }
+    if (r() < 0.5) { x.fillStyle = 'rgba(240,246,252,0.95)'; x.beginPath(); x.ellipse(bx + lean * 0.62, 128 - h * 0.62, 2.4, 1.4, 0, 0, 7); x.fill(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const weedMat = new THREE.MeshLambertMaterial({ map: weedTex, alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide, color: 0xd9ccb4 });
+const weedGeo = (() => { const a = new THREE.PlaneGeometry(0.62, 0.5); a.translate(0, 0.22, 0); const b = a.clone().rotateY(Math.PI / 2); const c = a.clone().rotateY(Math.PI / 4);
+  const g = mergeGeometries([a, b, c]), n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);   // normali in su: l'erba prende la stessa luce della neve
+  return g; })();
+const stoneGeo = (() => { const g = new THREE.DodecahedronGeometry(0.16, 0); const p = g.attributes.position, col = [];
+  for (let i = 0; i < p.count; i++) { p.setY(i, p.getY(i) * 0.55); const top = p.getY(i) > 0.035; col.push(...(top ? [0.92, 0.95, 1.0] : [0.32, 0.31, 0.3])); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; })();
+const stoneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+function dressGround(C) {
+  const W = C.winter; if (!W || W.scatter === false) return;
+  const N = QUAL[QK].scatter, AR = W.area || BOUNDS, ex = W.ex || [], rr = mulberry32(C.id * 4211 + 7);
+  const inEx = (x, z) => ex.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3]);
+  const inBox = (x, z, m) => BOXES.some(b => { const dx = x - b.cx, dz = z - b.cz, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c; return Math.abs(lx) < b.hx + m && Math.abs(lz) < b.hz + m; })
+    || CIRCLES.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + m);
+  const nearItem = (x, z) => interactables.some(it => Math.hypot(x - it.x, z - it.z) < 1.1) || fires.some(f => Math.hypot(x - f.x, z - f.z) < 1.4);
+  const ok = (x, z) => x > AR[0] + 0.5 && x < AR[1] - 0.5 && z > AR[2] + 0.5 && z < AR[3] - 0.5 && x < 40 && !inEx(x, z) && !inBox(x, z, 0.15) && !nearItem(x, z);
+  // a ciuffi: le erbacce crescono in gruppi, soprattutto lungo muri e recinzioni
+  const seeds = []; for (const b of BOXES) if (b.hx < 30 && b.hz < 30 && rr() < 0.55) { const a = rr() * 6.28, R = Math.max(b.hx, b.hz) * rr(); seeds.push([b.cx + Math.cos(a) * (b.hx + 0.5) * (rr() < 0.5 ? 1 : -1), b.cz + Math.sin(a) * (b.hz + 0.5)]); }
+  for (let i = 0; i < 18; i++) seeds.push([lerp(AR[0], AR[1], rr()), lerp(AR[2], AR[3], rr())]);
+  const wM = [], sM = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  for (let tries = 0; wM.length + sM.length < N && tries < N * 8; tries++) {
+    const sd = seeds[Math.floor(rr() * seeds.length)]; if (!sd) break; const a = rr() * 6.28, R = Math.pow(rr(), 1.6) * 2.6, x = sd[0] + Math.cos(a) * R, z = sd[1] + Math.sin(a) * R;
+    if (!ok(x, z)) continue; const stone = rr() < 0.22, k = stone ? 0.5 + rr() * 1.1 : 0.55 + rr() * 0.75;
+    e.set(stone ? rr() * 0.4 : (rr() - 0.5) * 0.25, rr() * 6.28, stone ? rr() * 0.4 : (rr() - 0.5) * 0.25); q.setFromEuler(e);
+    v.set(x, groundH(x, z) - (stone ? 0.03 : 0.06), z); sc.set(k, stone ? k * (0.6 + rr() * 0.6) : k * (0.7 + rr() * 0.6), k); m4.compose(v, q, sc); (stone ? sM : wM).push(m4.clone());
+  }
+  const inst = (geo, mat, list) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((M, i) => im.setMatrixAt(i, M)); im.receiveShadow = true; im.userData.noInk = true; im.frustumCulled = false; world.add(im); };
+  inst(weedGeo, weedMat, wM); inst(stoneGeo, stoneMat, sM);
+}
+/* neve sollevata dal vento: granelli bassi e veloci che corrono sul terreno */
+let driftDensity = 1;
+const driftVS = `uniform float uTime, uSize; uniform vec3 uCenter; uniform vec2 uWind; uniform vec3 uBox; attribute float aPh; attribute float aSp; varying float vA;
+  #include <fog_pars_vertex>
+  void main() { vec3 b = position; float life = fract(uTime * 0.22 * aSp + aPh * 0.159);
+    float x = b.x + uWind.x * 3.2 * aSp + sin(uTime * 2.3 + aPh) * 0.25, z = b.z + uWind.y * 3.2 * aSp + cos(uTime * 1.9 + aPh) * 0.2;
+    x = uCenter.x + mod(x - uCenter.x + uBox.x, 2.0 * uBox.x) - uBox.x; z = uCenter.z + mod(z - uCenter.z + uBox.z, 2.0 * uBox.z) - uBox.z;
+    float y = uCenter.y + 0.03 + b.y * (0.25 + 0.75 * sin(life * 3.14159)) * (0.6 + 0.4 * sin(uTime * 3.0 + aPh * 2.0));
+    vA = sin(life * 3.14159); vec4 mvPosition = viewMatrix * vec4(x, y, z, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = uSize * (0.6 + 0.6 * fract(aPh * 3.7));
+    #include <fog_vertex>
+  }`;
+const driftFS = `uniform sampler2D uMap; uniform float uOp; varying float vA;
+  #include <fog_pars_fragment>
+  void main() { vec2 pc = gl_PointCoord - 0.5; pc.x *= 0.45; float a = texture2D(uMap, pc + 0.5).a * vA * uOp; if (a < 0.01) discard; gl_FragColor = vec4(0.9, 0.94, 1.0, a);
+    #include <fog_fragment>
+  }`;
+const drift = (() => { const n = 1600, pos = new Float32Array(n * 3), ph = new Float32Array(n), sp = new Float32Array(n), r = mulberry32(5);
+  for (let i = 0; i < n; i++) { pos[i * 3] = (r() * 2 - 1) * 16; pos[i * 3 + 1] = Math.pow(r(), 2.2) * 0.75; pos[i * 3 + 2] = (r() * 2 - 1) * 16; ph[i] = r() * 6.283; sp[i] = 0.6 + r() * 0.9; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1)); g.setAttribute('aSp', new THREE.BufferAttribute(sp, 1));
+  const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSize: { value: 3.2 * DPR }, uCenter: { value: new THREE.Vector3() }, uWind: { value: new THREE.Vector2() },
+      uBox: { value: new THREE.Vector3(16, 1, 16) }, uMap: { value: null }, uOp: { value: 0 } }]), vertexShader: driftVS, fragmentShader: driftFS, transparent: true, depthWrite: false, fog: true });
+  m.uniforms.uMap.value = flakeTex; const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts); return { pts, n, m }; })();
+function updateDrift(dt, t) {
+  const out = state.started && !state.ended && ambProf() === 'city' && C && C.winter && hero.x < 40, U = drift.m.uniforms;
+  U.uOp.value = lerp(U.uOp.value, out ? 0.55 * (0.7 + windBoost * 0.6 + windExtra * 0.3) : 0, damp(1.5, dt)); drift.pts.visible = U.uOp.value > 0.01; if (!drift.pts.visible) return;
+  U.uTime.value = t; U.uWind.value.copy(snowWind); U.uCenter.value.set(hero.x, hero.y, hero.z); drift.pts.geometry.setDrawRange(0, Math.round(drift.n * driftDensity));
+}
 function roomWallTex() {                    // muro di servizio: zoccolo verde a olio, sopra la calce, crepe e scrostature
   const c = document.createElement('canvas'); c.width = 128; c.height = 360; const x = c.getContext('2d'), r = mulberry32(55), split = 360 - 1.45 / 2.8 * 360;
   x.fillStyle = '#c9c4b4'; x.fillRect(0, 0, 128, split); x.fillStyle = '#3e5a4a'; x.fillRect(0, split, 128, 360 - split);
@@ -1659,14 +1746,14 @@ function updateTension(dt) {
 }
 
 /* ---------- Qualità grafica: la sceglie il giocatore ---------- */
-const QUAL = { alta: { pr: 1.75, bloom: 1, grime: 1, shadow: 2048, lampSnow: true, snow: 1, msaa: 4, soft: true, lights: 6, label: 'ALTA' }, media: { pr: 1.25, bloom: 1, grime: 1, shadow: 1024, lampSnow: true, snow: 0.6, msaa: 2, soft: false, lights: 4, label: 'MEDIA' },
-  bassa: { pr: 1.0, bloom: 0, grime: 0, shadow: 512, lampSnow: false, snow: 0.35, msaa: 0, soft: false, lights: 3, label: 'BASSA' } };
+const QUAL = { alta: { pr: 1.75, bloom: 1, grime: 1, shadow: 2048, lampSnow: true, snow: 1, msaa: 4, soft: true, lights: 6, spark: 1, scatter: 420, drift: 1, label: 'ALTA' }, media: { pr: 1.25, bloom: 1, grime: 1, shadow: 1024, lampSnow: true, snow: 0.6, msaa: 2, soft: false, lights: 4, spark: 1, scatter: 260, drift: 0.7, label: 'MEDIA' },
+  bassa: { pr: 1.0, bloom: 0, grime: 0, shadow: 512, lampSnow: false, snow: 0.35, msaa: 0, soft: false, lights: 3, spark: 0.7, scatter: 110, drift: 0.35, label: 'BASSA' } };
 let QK = (() => { try { return localStorage.getItem('zima_q') || 'media'; } catch (e) { return 'media'; } })(); if (!QUAL[QK]) QK = 'media';
 function applyQuality() {
   const Q = QUAL[QK], pr = Math.min(DPR, Q.pr);
   if (typeof RES !== 'undefined') RES.pr = pr;
   renderer.setPixelRatio(pr); composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); gradePass.uniforms.uRes.value.set(innerWidth * pr, innerHeight * pr);
-  gradePass.uniforms.uBloom.value = Q.bloom; SNOWU.uGrime.value = Q.grime; snowDensity = Q.snow; LCULL.max = Q.lights;
+  gradePass.uniforms.uBloom.value = Q.bloom; SNOWU.uGrime.value = Q.grime; snowDensity = Q.snow; SPARK.uSpark.value = Q.spark; driftDensity = Q.drift; LCULL.max = Q.lights;
   for (const T of [composer.renderTarget1, composer.renderTarget2]) if (T && T.samples !== Q.msaa) { T.samples = Q.msaa; T.dispose(); }
   const st = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; if (renderer.shadowMap.type !== st) { renderer.shadowMap.type = st; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
   if (sun.shadow.mapSize.x !== Q.shadow) { sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
@@ -8961,7 +9048,12 @@ const CHAPTERS = { 1: CH1, 2: CH2, 3: CH3, 4: CH4, 5: CH5, 6: CH6, 7: CH7, 8: CH
 function disposeWorld() {
   // gli oggetti persistenti (personaggio, torcia, guida, fiato) vengono staccati prima di liberare la memoria
   world.remove(hero.group, hero.R.fill, guide, torch.spot, torch.spot.target, torch.cone, ...breath.map(b => b.s));
-  world.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); });
+  // libera anche le texture e i materiali del capitolo (si accumulavano: 27 → 90 texture dopo dieci capitoli, troppa memoria per l'iPhone)
+  const keep = new Set([weedGeo, stoneGeo]), tex = new Set(), mats = new Set();
+  world.traverse(o => { if (o.geometry && !o.isSprite && !keep.has(o.geometry)) o.geometry.dispose();
+    if (o.material && !o.isSkinnedMesh) [].concat(o.material).forEach(m => { if (!m) return; mats.add(m); for (const k in m) { const v = m[k]; if (v && v.isTexture) tex.add(v); } }); });
+  tex.forEach(t => { const im = t.image; if (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) return; t.dispose(); });
+  mats.forEach(m => m.dispose());
   world.clear();
 }
 function loadChapter(n, fromPrev = false) {
@@ -8981,6 +9073,7 @@ function loadChapter(n, fromPrev = false) {
   interactables = C.items();
   applyLoopDocs(); addSafe(); addSticks(); addRadio();
   addSparkles();
+  try { dressGround(C); } catch (e) { console.warn(e); }
   world.add(hero.group, hero.R.fill, guide, torch.spot, torch.spot.target, torch.cone);
   breath.forEach(b => { b.life = 0; b.s.visible = false; world.add(b.s); }); spray.forEach(b => { b.life = 0; b.s.visible = false; });
   Sound.quiet(); state.faints = 0; state.sticks = 0; state.spectreLvl = 0; state.clockMin = 0; state.clk30 = state.clk38 = false;
@@ -9219,7 +9312,7 @@ function updateHero(dt, t) {
   else if (TENSION.alert) lookT = TENSION.alert;
   else { let bd = 6; for (const it of interactables) { const d = Math.hypot(hero.x - it.x, hero.z - it.z); if (d < bd && d > 0.6) { bd = d; lookT = it; } } }
   animateHero(dt, t, lookT);
-  updateTension(dt); updateTheme(dt); updateClock(dt); watchTips(); updateTips(dt); recordLoop(dt); updateGhost(dt, t); syncClues(); updateFires(dt); updateWindOpen(dt); updateDmitri(dt); warmHandsIK(t, dt); reachIK(dt); updateSpray(dt); updateMist(dt, t); updateOcclusion(dt); updateWinter(dt, t);
+  updateTension(dt); updateTheme(dt); updateClock(dt); watchTips(); updateTips(dt); recordLoop(dt); updateGhost(dt, t); syncClues(); updateFires(dt); updateWindOpen(dt); updateDmitri(dt); warmHandsIK(t, dt); reachIK(dt); updateSpray(dt); updateMist(dt, t); updateOcclusion(dt); updateWinter(dt, t); updateDrift(dt, t);
   // sicurezza: fuori da una caduta il corpo resta in piedi
   if (DM.ready && hero.fall.phase === 'none' && (hero.fall.k || 0) < 0.01) {
     hero.group.quaternion.setFromAxisAngle(_yAxis, hero.heading);
